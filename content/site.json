@@ -1,0 +1,33 @@
+{
+  "name": "World Daily Brief",
+  "name_en": "Money · Living · Tech · Health",
+  "tagline": "What matters today, in plain English",
+  "description": "World Daily Brief is an English-language magazine covering money, everyday living, health habits and technology. Every figure is checked against official sources and carries the date it was verified.",
+  "base_url": "https://world.koreainsuranceinfo.com",
+  "lang": "en",
+  "locale": "en_US",
+  "adsense_client": "ca-pub-8744625866268565",
+  "google_site_verification": "K3uAX1Qd97mMXyW4a2TBlRcNIQRsPePzTcAJuoexDns",
+  "ga4_measurement_id": "",
+  "email": "junghs2288@gmail.com",
+  "author": "World Daily Brief Editorial Team",
+  "author_note": "We read the original notice, release or rulebook first, then write down what the numbers mean for your household.",
+  "founded": "2026-12-25",
+  "categories": [
+    {
+      "slug": "living",
+      "name": "Living",
+      "desc": "Energy bills, home costs and daily habits that save money and time."
+    },
+    {
+      "slug": "money",
+      "name": "Money",
+      "desc": "Tax brackets, refunds, savings and the rules that change what you keep."
+    },
+    {
+      "slug": "tech",
+      "name": "Tech",
+      "desc": "AI tools, privacy, passwords and the security basics that protect your accounts."
+    }
+  ]
+}

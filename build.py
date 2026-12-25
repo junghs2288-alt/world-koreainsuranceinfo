@@ -262,7 +262,94 @@ def word_count(plain: str) -> int:
 
 
 def reading_minutes(words: int) -> int:
-    return max(1, round(words / 230))
+    """English: word count ÷ 200 words per minute (minimum 1 minute)."""
+    return max(1, round(words / 200))
+
+
+FAQ_SECTION_RE = re.compile(r"^##\s+.*(?:FAQ|frequently asked|questions people ask).*$", re.I)
+
+
+def extract_faq(body: str) -> list[dict]:
+    """Extract Q/A pairs from a FAQ section.
+
+    - '### Question' + answer paragraph format
+    - '**Question?** Answer' paragraph format
+    """
+    lines = body.replace("\r\n", "\n").split("\n")
+    start = None
+    for idx, line in enumerate(lines):
+        if line.startswith("## ") and FAQ_SECTION_RE.match(line.strip()):
+            start = idx + 1
+            break
+    if start is None:
+        return []
+    section: list[str] = []
+    for line in lines[start:]:
+        if line.startswith("## "):
+            break
+        section.append(line)
+    text = "\n".join(section)
+    faqs: list[dict] = []
+    if re.search(r"^### ", text, re.M):
+        blocks = re.split(r"^### ", text, flags=re.M)[1:]
+        for block in blocks:
+            q, _, rest = block.partition("\n")
+            a = " ".join(x.strip() for x in rest.split("\n") if x.strip())
+            q, a = strip_inline(q.strip()), strip_inline(a)
+            if q and a:
+                faqs.append({"q": q, "a": a})
+        return faqs
+    paras = [x.strip() for x in re.split(r"\n\s*\n", text) if x.strip()]
+    for para in paras:
+        m = re.match(r"^\*\*(.+?)\*\*\s*(.*)$", para, re.S)
+        if not m:
+            continue
+        q = strip_inline(m.group(1).strip())
+        a = strip_inline(" ".join(m.group(2).split()))
+        if q and a:
+            faqs.append({"q": q, "a": a})
+    return faqs
+
+
+def faq_jsonld(faqs: list[dict]) -> dict | None:
+    if not faqs:
+        return None
+    return {
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": f["q"],
+                "acceptedAnswer": {"@type": "Answer", "text": f["a"]},
+            }
+            for f in faqs
+        ],
+    }
+
+
+def pick_related(post: dict, posts_sorted: list[dict], limit: int = 3) -> list[dict]:
+    """Use the explicit cluster (related slugs) first, then same-category/shared-tag score."""
+    by_slug = {q["slug"]: q for q in posts_sorted}
+    picked: list[dict] = []
+    for s in post.get("related", []) or []:
+        q = by_slug.get(s)
+        if q and q["slug"] != post["slug"] and q not in picked:
+            picked.append(q)
+    if len(picked) < limit:
+        orig_tags = set(post.get("tags", []))
+        scored = []
+        for q in posts_sorted:
+            if q["slug"] == post["slug"] or q in picked:
+                continue
+            score = (3 if q["category"] == post["category"] else 0)
+            score += 2 * len(orig_tags & set(q.get("tags", [])))
+            scored.append((score, q))
+        scored.sort(key=lambda t: -t[0])
+        for _, q in scored:
+            if len(picked) >= limit:
+                break
+            picked.append(q)
+    return picked[:limit]
 
 
 # ---------------------------------------------------------------------------
@@ -514,6 +601,7 @@ def build() -> int:
         p["_chars"] = body_char_count(plain)
         p["_words"] = word_count(plain)
         p["reading_minutes"] = reading_minutes(p["_words"])
+        p["_faq"] = extract_faq(p["body"])
         p["_updated"] = p.get("updated") or p["date"]
         p["_author"] = p.get("author") or site["author"]
 
@@ -572,20 +660,23 @@ def build() -> int:
         "</section>"
     )
 
-    latest_cards = "".join(post_card(p, site) for p in others[:4])
+    latest_cards = "".join(post_card(p, site) for p in others[:9])
     cat_tiles = ""
     for c in site["categories"]:
         cposts = [p for p in posts_sorted if p["category"] == c["slug"]]
-        top = cposts[0] if cposts else None
-        top_line = (
-            f'<p class="cat-tile-latest"><span>Latest</span> {esc(top["title"])}</p>' if top else
-            '<p class="cat-tile-latest"><span>Latest</span> New articles are on the way</p>'
-        )
+        if cposts:
+            lis = "".join(
+                f'<li><a href="/posts/{p["slug"]}/">{esc(p["title"])}</a></li>' for p in cposts[:3]
+            )
+            cat_list = f'<ul class="cat-tile-list">{lis}</ul>'
+        else:
+            cat_list = '<p class="cat-tile-latest">New articles are on the way</p>'
         cat_tiles += (
-            f'<a class="cat-tile cat-tile-{c["slug"]}" href="/category/{c["slug"]}/">'
+            f'<div class="cat-tile cat-tile-{c["slug"]}">'
             f'<span class="cat-tile-count">{len(cposts)} article{"s" if len(cposts) != 1 else ""}</span>'
-            f'<h3>{esc(c["name"])}</h3><p>{esc(c["desc"])}</p>{top_line}'
-            '<span class="cat-tile-more">See all <span aria-hidden="true">→</span></span></a>\n'
+            f'<h3><a href="/category/{c["slug"]}/">{esc(c["name"])}</a></h3>'
+            f'<p>{esc(c["desc"])}</p>{cat_list}'
+            f'<a class="cat-tile-more" href="/category/{c["slug"]}/">See all <span aria-hidden="true">→</span></a></div>\n'
         )
 
     tag_count: dict[str, int] = {}
@@ -601,7 +692,8 @@ def build() -> int:
         hero
         + '\n<section class="section wrap" aria-labelledby="latest-title">\n'
         '  <div class="section-head"><h2 id="latest-title">Latest articles</h2>'
-        '<a class="section-more" href="/feed.xml">Subscribe via RSS <span aria-hidden="true">→</span></a></div>\n'
+        '<div class="section-links"><a class="section-more" href="/articles/">All articles <span aria-hidden="true">→</span></a>'
+        '<a class="section-more" href="/feed.xml">Subscribe via RSS <span aria-hidden="true">→</span></a></div></div>\n'
         f'  <div class="grid grid-2">{latest_cards}</div>\n'
         "</section>\n"
         '<section class="section wrap" aria-labelledby="cats-title">\n'
@@ -670,9 +762,51 @@ def build() -> int:
             site, title=f'{c["name"]} | {site["name"]}',
             description=f'{c["name"]} — {c["desc"]}', canonical=canonical,
             og_type="website", og_image="/assets/images/og-default.jpg", jsonld=ld,
+            noindex=len(cposts) < 5,
         )
         write(f'category/{c["slug"]}/index.html',
               page_shell(site, head_html=head, active=c["slug"], main_html=main))
+
+    # ---- all articles ------------------------------------------------------
+    all_cards = "".join(post_card(p, site, size="lg") for p in posts_sorted)
+    articles_main = (
+        '<section class="page-head wrap">\n'
+        '  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span><span>All articles</span></nav>\n'
+        '  <p class="eyebrow">ALL ARTICLES</p>\n'
+        '  <h1>All articles</h1>\n'
+        f'  <p class="lede">Every article published on {esc(site["name"])}, newest first.</p>\n'
+        f'  <p class="count">{len(posts_sorted)} article{"s" if len(posts_sorted) != 1 else ""}</p>\n'
+        "  </section>\n"
+        '<section class="section wrap">\n'
+        f'  <div class="grid grid-2">{all_cards}</div>\n'
+        "  </section>"
+    )
+    articles_canonical = f"{base}/articles/"
+    articles_ld = [
+        {
+            "@type": "CollectionPage",
+            "name": f'All articles — {site["name"]}',
+            "url": articles_canonical,
+            "description": f'Every article on {site["name"]}',
+            "inLanguage": "en-US",
+            "isPartOf": {"@type": "WebSite", "name": site["name"], "url": base + "/"},
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": base + "/"},
+                {"@type": "ListItem", "position": 2, "name": "All articles", "item": articles_canonical},
+            ],
+        },
+    ]
+    articles_head = head_block(
+        site, title=f'All articles | {site["name"]}',
+        description=f'Every article on {site["name"]}, newest first.',
+        canonical=articles_canonical, og_type="website",
+        og_image="/assets/images/og-default.jpg", jsonld=articles_ld,
+    )
+    write("articles/index.html",
+          page_shell(site, head_html=articles_head, active="", main_html=articles_main))
 
     # ---- post pages --------------------------------------------------------
     for i, p in enumerate(posts_sorted):
@@ -716,20 +850,14 @@ def build() -> int:
                 f"  <ul>{sitems}</ul>\n"
                 "</section>\n"
             )
-        # related posts
-        related = [q for q in posts_sorted if q["slug"] != p["slug"] and q["category"] == p["category"]]
-        for q in posts_sorted:
-            if len(related) >= 2:
-                break
-            if q["slug"] != p["slug"] and q not in related:
-                related.append(q)
-        related = related[:2]
+        # related posts — 3 from the cluster
+        related = pick_related(p, posts_sorted, 3)
         related_html = ""
         if related:
             related_html = (
                 '<section class="section related wrap" aria-labelledby="related-title">\n'
                 '  <div class="section-head"><h2 id="related-title">Read next</h2></div>\n'
-                f'  <div class="grid grid-2">{"".join(post_card(q, site) for q in related)}</div>\n'
+                f'  <div class="grid grid-3">{"".join(post_card(q, site) for q in related)}</div>\n'
                 "</section>\n"
             )
         prev_post = posts_sorted[i - 1] if i > 0 else None
@@ -755,7 +883,8 @@ def build() -> int:
             f'    <h1 class="post-title">{esc(p["title"])}</h1>\n'
             f'    <p class="post-desc">{esc(p["description"])}</p>\n'
             f'    <div class="meta meta-post"><span class="author">{esc(p["_author"])}</span><span class="dot">·</span>'
-            f'<time datetime="{esc(p["date"])}">{esc(date_ko(p["date"]))}</time><span class="dot">·</span>'
+            f'<span>Published <time datetime="{esc(p["date"])}">{esc(date_ko(p["date"]))}</time></span><span class="dot">·</span>'
+            f'<span>Updated <time datetime="{esc(p["_updated"])}">{esc(date_ko(p["_updated"]))}</time></span><span class="dot">·</span>'
             f'<span>{p["reading_minutes"]} min read</span><span class="dot">·</span><span>{p["_words"]:,} words</span></div>\n'
             "  </header>\n"
             '  <figure class="post-cover wrap">\n'
@@ -773,11 +902,14 @@ def build() -> int:
             '        <div>\n'
             f'          <p class="author-name">{esc(p["_author"])}</p>\n'
             f'          <p class="author-note">{esc(site["author_note"])}</p>\n'
-            f'          <p class="author-meta">Figures checked {esc(date_ko(p["date"]))}'
-            + (f' · Updated {esc(date_ko(p["_updated"]))}' if p["_updated"] != p["date"] else "")
+            f'          <p class="author-meta">Published {esc(date_ko(p["date"]))} · Last updated {esc(date_ko(p["_updated"]))}'
             + ' · General information only — not tax, legal, financial or medical advice.</p>\n'
             "        </div>\n"
             "      </div>\n"
+            '      <div class="subscribe-box">\n'
+            '        <p class="subscribe-title">Get the next article</p>\n'
+            f'        <p>New articles are published every day. Follow along with <a href="/feed.xml">RSS</a>, or email us to request a daily digest: <a href="mailto:{esc(site["email"])}?subject={quote("World Daily Brief subscription")}">subscribe by email</a>.</p>\n'
+            '      </div>\n'
             f"      {pn}\n"
             "    </div>\n"
             "    <aside class=\"post-side\">\n"
@@ -823,9 +955,13 @@ def build() -> int:
             ],
         }
         title = f'{p["title"]} | {site["name"]}'
+        post_jsonld = [ld_article, ld_bread]
+        faq_obj = faq_jsonld(p.get("_faq") or [])
+        if faq_obj:
+            post_jsonld.append(faq_obj)
         head = head_block(
             site, title=title, description=p["description"], canonical=canonical,
-            og_type="article", og_image=f'/{cover}', jsonld=[ld_article, ld_bread],
+            og_type="article", og_image=f'/{cover}', jsonld=post_jsonld,
         )
         write(f'posts/{p["slug"]}/index.html',
               page_shell(site, head_html=head, active=c["slug"], main_html=main))
@@ -923,13 +1059,16 @@ def build() -> int:
         f"User-agent: *\nAllow: /\n\nSitemap: {base}/sitemap.xml\n",
     )
 
-    latest_date = posts_sorted[0]["date"] if posts_sorted else site.get("founded", "2026-12-25")
+    latest_date = max((p["_updated"] for p in posts_sorted), default=site.get("founded", "2026-12-25"))
     urls: list[tuple[str, str, str, str]] = [  # (loc, lastmod, changefreq, priority)
         (base + "/", latest_date, "daily", "1.0"),
     ]
     for c in site["categories"]:
         cposts = [p for p in posts_sorted if p["category"] == c["slug"]]
-        urls.append((f'{base}/category/{c["slug"]}/', cposts[0]["date"] if cposts else latest_date, "weekly", "0.7"))
+        if len(cposts) < 5:
+            continue  # fewer than 5 posts (noindex) — keep out of the sitemap
+        urls.append((f'{base}/category/{c["slug"]}/', max(p["_updated"] for p in cposts), "weekly", "0.7"))
+    urls.append((f"{base}/articles/", latest_date, "daily", "0.6"))
     for p in posts_sorted:
         urls.append((post_url(p, site), p["_updated"], "monthly", "0.8"))
     for pg in pages:

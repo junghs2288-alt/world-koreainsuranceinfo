@@ -182,6 +182,8 @@ time { font-variant-numeric: tabular-nums; }
 
 .grid { display: grid; gap: 28px; }
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.section-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; }
 
 .card {
   display: flex; flex-direction: column; background: var(--surface);
@@ -219,6 +221,10 @@ time { font-variant-numeric: tabular-nums; }
 }
 .cat-tile-latest span { font-weight: 800; color: var(--green); margin-right: 4px; font-size: 12px; }
 .cat-tile-more { font-size: 13.5px; font-weight: 800; color: var(--green); margin-top: auto; padding-top: 6px; }
+.cat-tile h3 a { color: inherit; }
+.cat-tile-list { list-style: none; margin: 2px 0 0; padding: 10px 0 0; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 5px; }
+.cat-tile-list li { font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.cat-tile-list li a:hover { color: var(--green); text-decoration: underline; }
 
 .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag {
@@ -428,9 +434,15 @@ tbody tr:nth-child(even) td { background: #fcfbf7; }
 }
 .to-top.show { opacity: 1; pointer-events: auto; transform: none; }
 
+.subscribe-box { margin-top: 26px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--cream); }
+.subscribe-title { font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+.subscribe-box p { font-size: 14.5px; line-height: 1.65; color: var(--ink-soft); }
+.subscribe-box a { font-weight: 700; text-decoration: underline; }
+
 /* --------------------------------------------------------------- responsive */
 
 @media (max-width: 980px) {
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero { grid-template-columns: 1fr; gap: 24px; padding-top: 24px; }
   .hero-media { border-radius: 16px; }
   .post-layout { grid-template-columns: 1fr; gap: 30px; }
@@ -466,7 +478,7 @@ tbody tr:nth-child(even) td { background: #fcfbf7; }
   .hero-excerpt { font-size: 16px; }
   .section { padding-block: 30px; }
   .section-head h2 { font-size: 22px; }
-  .grid, .grid-2 { grid-template-columns: 1fr; gap: 20px; }
+  .grid, .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 20px; }
   .card-body { padding: 18px 18px 20px; }
   .card-title, .card-lg .card-title { font-size: 19.5px; }
   .cat-tiles { grid-template-columns: 1fr; }

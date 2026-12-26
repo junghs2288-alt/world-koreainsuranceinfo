@@ -262,8 +262,8 @@ def word_count(plain: str) -> int:
 
 
 def reading_minutes(words: int) -> int:
-    """English: word count ÷ 200 words per minute (minimum 1 minute)."""
-    return max(1, round(words / 200))
+    """English: word count ÷ 230 words per minute (rounded, minimum 1 minute) — computed per article."""
+    return max(1, round(words / 230))
 
 
 FAQ_SECTION_RE = re.compile(r"^##\s+.*(?:FAQ|frequently asked|questions people ask).*$", re.I)
@@ -762,7 +762,7 @@ def build() -> int:
             site, title=f'{c["name"]} | {site["name"]}',
             description=f'{c["name"]} — {c["desc"]}', canonical=canonical,
             og_type="website", og_image="/assets/images/og-default.jpg", jsonld=ld,
-            noindex=len(cposts) < 5,
+            noindex=len(cposts) < 2,
         )
         write(f'category/{c["slug"]}/index.html',
               page_shell(site, head_html=head, active=c["slug"], main_html=main))
@@ -1065,7 +1065,7 @@ def build() -> int:
     ]
     for c in site["categories"]:
         cposts = [p for p in posts_sorted if p["category"] == c["slug"]]
-        if len(cposts) < 5:
+        if len(cposts) < 2:
             continue  # fewer than 5 posts (noindex) — keep out of the sitemap
         urls.append((f'{base}/category/{c["slug"]}/', max(p["_updated"] for p in cposts), "weekly", "0.7"))
     urls.append((f"{base}/articles/", latest_date, "daily", "0.6"))

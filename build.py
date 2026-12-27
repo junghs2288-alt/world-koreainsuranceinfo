@@ -251,6 +251,46 @@ def render_markdown(md: str) -> tuple[str, list[dict], str]:
     return "\n".join(out), headings, plain
 
 
+# ---- In-article ads (Google AdSense) ---------------------------------
+# Ad unit: "subsites-in-article-auto" (In-article / fluid) shared by all 5 subdomains.
+# The adsbygoogle.js loader is already in <head>; only <ins> + push() go into the body.
+IN_ARTICLE_AD_SLOT = "6550255881"
+
+
+def in_article_ad(client: str) -> str:
+    """One responsive in-article ad slot (no second adsbygoogle.js <script async>)."""
+    return (
+        '\n<div class="ad-inarticle">\n'
+        '  <ins class="adsbygoogle" style="display:block; text-align:center;"'
+        ' data-ad-layout="in-article" data-ad-format="fluid"'
+        f' data-ad-client="{esc(client)}" data-ad-slot="{IN_ARTICLE_AD_SLOT}"></ins>\n'
+        '  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>\n'
+        '</div>\n'
+    )
+
+
+def inject_in_article_ads(html_body: str, client: str) -> str:
+    """Place in-article ads: (1) right after the intro (after the 2nd paragraph, or just
+    before the first <h2> when the intro is a single paragraph), and (2) at the end of the
+    body when the article is long enough (>= 2,000 plain chars). Max 2 per page."""
+    if not client or not IN_ARTICLE_AD_SLOT:
+        return html_body
+    ad = in_article_ad(client)
+    h2s = [m.start() for m in re.finditer(r"<h2[\s>]", html_body)]
+    if not h2s:
+        ps = [m.end() for m in re.finditer(r"</p>", html_body)]
+        if len(ps) < 2:
+            return html_body
+        return html_body[: ps[1]] + ad + html_body[ps[1] :]
+    intro_ps = [m.end() for m in re.finditer(r"</p>", html_body[: h2s[0]])]
+    cut = intro_ps[1] if len(intro_ps) >= 2 else h2s[0]
+    filled = html_body[:cut] + ad + html_body[cut:]
+    plain_chars = len(re.sub(r"<[^>]+>", "", html_body).replace("\n", ""))
+    if plain_chars >= 2000:
+        filled = filled.rstrip() + "\n" + ad
+    return filled
+
+
 def body_char_count(plain: str) -> int:
     """Character count excluding line breaks."""
     return len(plain.replace("\n", ""))
@@ -596,7 +636,7 @@ def build() -> int:
     posts_sorted = sorted(posts, key=lambda p: (p["date"], p.get("order", 0)), reverse=True)
     for p in posts_sorted:
         html_body, headings, plain = render_markdown(p["body"])
-        p["_html"] = html_body
+        p["_html"] = inject_in_article_ads(html_body, site["adsense_client"])
         p["_headings"] = headings
         p["_chars"] = body_char_count(plain)
         p["_words"] = word_count(plain)

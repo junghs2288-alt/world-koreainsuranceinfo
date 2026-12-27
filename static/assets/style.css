@@ -517,3 +517,8 @@ tbody tr:nth-child(even) td { background: #fcfbf7; }
   body { background: #fff; }
   .post-layout { display: block; padding-top: 10px; }
 }
+
+/* In-article ads (Google AdSense, slot 6550255881) */
+.ad-inarticle { margin: 30px auto 32px; max-width: 100%; overflow: hidden; clear: both; }
+.ad-inarticle .adsbygoogle { display: block; width: 100%; }
+@media print { .ad-inarticle { display: none !important; } }

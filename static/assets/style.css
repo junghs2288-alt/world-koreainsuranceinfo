@@ -156,6 +156,7 @@ time { font-variant-numeric: tabular-nums; }
 .pill-living { background: var(--green-tint); color: var(--green-dark); }
 .pill-money { background: var(--coral-tint); color: var(--coral); }
 .pill-tech { background: var(--amber-tint); color: var(--amber-ink); }
+.pill-k-culture { background: #efe7f5; color: #5b3a8a; }
 
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 13.5px; color: var(--muted); }
 .meta .dot { opacity: .5; }
@@ -211,6 +212,7 @@ time { font-variant-numeric: tabular-nums; }
 .cat-tile:hover { transform: translateY(-3px); background: #f7f3e8; }
 .cat-tile-money { border-top-color: var(--coral); }
 .cat-tile-tech { border-top-color: var(--amber); }
+.cat-tile-k-culture { border-top-color: #7b5aa6; }
 .cat-tile-count { font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .cat-tile h3 { font-size: 22px; }
 .cat-tile p { font-size: 14.5px; color: var(--muted); line-height: 1.65; }

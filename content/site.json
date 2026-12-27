@@ -28,6 +28,11 @@
       "slug": "tech",
       "name": "Tech",
       "desc": "AI tools, privacy, passwords and the security basics that protect your accounts."
+    },
+    {
+      "slug": "k-culture",
+      "name": "K-Culture",
+      "desc": "Korean everyday culture — convenience stores, snacks, food, cafes, etiquette and Korean phrases — plus Korea travel how-tos: subway routes, K-drama filming spots and Seoul or Busan day itineraries."
     }
   ]
 }

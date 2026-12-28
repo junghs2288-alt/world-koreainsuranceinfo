@@ -328,6 +328,28 @@
     var lastResult = null;
     var resizeTimer = null;
 
+    /* GA4 — calculator use event (once per page view) and reset event. Must never break the calculator. */
+    var useTracked = false;
+    var lastResetAt = 0;
+    function trackCalc(eventName) {
+      try {
+        if (typeof gtag === 'function') {
+          gtag('event', eventName, { calculator_name: 'compound-interest', site_sub: 'world' });
+        }
+      } catch (e) { /* analytics must never break the calculator */ }
+    }
+    function trackUse() {
+      if (useTracked) return;
+      useTracked = true;
+      trackCalc('calculator_use');
+    }
+    function trackReset() {
+      var now = Date.now();
+      if (now - lastResetAt < 1000) return;
+      lastResetAt = now;
+      trackCalc('calculator_reset');
+    }
+
     function checkedFreq() {
       for (var i = 0; i < freqEls.length; i++) {
         if (freqEls[i].checked) return freqEls[i].value;
@@ -403,10 +425,11 @@
       var r = calc(readInputs());
       if (!r) {
         showError(ERROR_TEXT);
-        return;
+        return false;
       }
       clearError();
       render(r);
+      return true;
     }
 
     function applyPreset(btn) {
@@ -417,7 +440,7 @@
       if (rangeEl) rangeEl.value = String(btn.getAttribute('data-years'));
       var want = btn.getAttribute('data-freq') || 'monthly';
       for (var i = 0; i < freqEls.length; i++) freqEls[i].checked = (freqEls[i].value === want);
-      update();
+      return update();
     }
 
     function formatInputNumber(n) {
@@ -431,7 +454,7 @@
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      update();
+      if (update()) trackUse();
     });
 
     form.addEventListener('input', function (ev) {
@@ -441,12 +464,12 @@
       } else if (ev.target === rangeEl && yearsEl) {
         yearsEl.value = rangeEl.value;
       }
-      update();
+      if (update()) trackUse();
     });
 
     form.addEventListener('change', function (ev) {
       if (ev.target === rangeEl && yearsEl) yearsEl.value = rangeEl.value;
-      update();
+      if (update()) trackUse();
     });
 
     if (resetBtn) {
@@ -458,6 +481,7 @@
         if (rangeEl) rangeEl.value = String(DEFAULTS.years);
         for (var i = 0; i < freqEls.length; i++) freqEls[i].checked = (freqEls[i].value === DEFAULTS.frequency);
         update();
+        trackReset();
       });
     }
 
@@ -465,7 +489,7 @@
       presetsEl.addEventListener('click', function (ev) {
         var btn = ev.target && ev.target.closest ? ev.target.closest('button[data-preset]') : null;
         if (!btn) return;
-        applyPreset(btn);
+        if (applyPreset(btn)) trackUse();
       });
     }
 

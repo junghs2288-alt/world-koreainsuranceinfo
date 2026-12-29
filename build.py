@@ -272,9 +272,10 @@ def in_article_ad(client: str) -> str:
 
 
 def inject_in_article_ads(html_body: str, client: str) -> str:
-    """Place in-article ads: (1) right after the intro (after the 2nd paragraph, or just
-    before the first <h2> when the intro is a single paragraph), and (2) at the end of the
-    body when the article is long enough (>= 2,000 plain chars). Max 2 per page."""
+    """Place one in-article ad right after the intro (after the 2nd paragraph, or just
+    before the first <h2> when the intro is a single paragraph). Max 1 per page — the
+    second end-of-body slot (>= 2,000 chars) was removed on 2026-12-29 to stop the two
+    manual slots from competing with auto ads."""
     if not client or not IN_ARTICLE_AD_SLOT:
         return html_body
     ad = in_article_ad(client)
@@ -286,11 +287,7 @@ def inject_in_article_ads(html_body: str, client: str) -> str:
         return html_body[: ps[1]] + ad + html_body[ps[1] :]
     intro_ps = [m.end() for m in re.finditer(r"</p>", html_body[: h2s[0]])]
     cut = intro_ps[1] if len(intro_ps) >= 2 else h2s[0]
-    filled = html_body[:cut] + ad + html_body[cut:]
-    plain_chars = len(re.sub(r"<[^>]+>", "", html_body).replace("\n", ""))
-    if plain_chars >= 2000:
-        filled = filled.rstrip() + "\n" + ad
-    return filled
+    return html_body[:cut] + ad + html_body[cut:]
 
 
 def body_char_count(plain: str) -> int:

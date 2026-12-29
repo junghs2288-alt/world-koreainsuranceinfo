@@ -465,9 +465,15 @@ def head_block(site: dict, *, title: str, description: str, canonical: str,
         '<link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">\n'
         '<link rel="stylesheet" href="/assets/style.css">\n'
         f'<link rel="alternate" type="application/rss+xml" title="{esc(site["name"])} RSS" href="/feed.xml">\n'
-        # Google AdSense — official async script, only on pages with ads allowed (ads=False on 404/search/category/archive)
+        # Google AdSense — official-host-gated async loader (ads=False on 404/search/category/archive, and never on private hosts)
         + (
-            f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(site["adsense_client"])}" crossorigin="anonymous"></script>\n'
+            # Host gate: only official *.koreainsuranceinfo.com hosts load adsbygoogle.js.
+            # Private hosts (127.0.0.1, localhost, *.pages.dev previews) request nothing -> no invalid pageviews.
+            '<script data-ads-guard="official-host-only">(function(){var h=location.hostname.toLowerCase();'
+            'if(h==="koreainsuranceinfo.com"||/(^|\\.)koreainsuranceinfo\\.com$/.test(h)){'
+            'var s=document.createElement("script");s.async=true;s.crossOrigin="anonymous";'
+            f's.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={esc(site["adsense_client"])}";'
+            'document.head.appendChild(s);}})();</script>\n'
             if ads else ""
         )
         # Google Analytics 4 — gtag.js, once per page <head>

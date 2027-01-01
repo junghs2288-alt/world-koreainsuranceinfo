@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 
-CALC_LASTMOD = "2026-12-27"
+CALC_LASTMOD = "2027-01-01"
 
 DISCLAIMER = "※ Estimate for educational purposes only. Actual interest varies by bank, fees, and taxes."
 
@@ -286,6 +286,49 @@ def _chart_svg(r: dict, width: int = 640) -> str:
     return "".join(parts)
 
 
+CREDIT_FAQ = [
+    (
+        "How is credit utilization calculated?",
+        "Add up the balances on your revolving accounts (credit cards and lines of credit), add up their credit limits, then "
+        "divide the total balance by the total limit and multiply by 100. Example: $9,000 in balances on $20,000 of limits "
+        "is 45% utilization. The ratio is calculated from the balances and limits on your credit reports, which can differ from "
+        "what you see in your banking app today. Per-card utilization uses only that card's balance and limit.",
+    ),
+    (
+        "Is 30% a hard limit for a good credit score?",
+        "No. 30% is a common guideline, not a score cutoff. The CFPB says experts advise keeping your use of credit at no more "
+        "than 30% of your total credit limit, and Experian notes 30% is where utilization starts to have a more pronounced "
+        "negative effect. Lower can be better: myFICO reports that people with 850 FICO Scores have an average overall "
+        "utilization rate around 4.1%. Use 30% as a ceiling and 10% or less as a stronger target.",
+    ),
+    (
+        "Does overall utilization or each card's utilization matter?",
+        "Both. myFICO says FICO Scores consider your overall utilization rate and the highest utilization rate on individual "
+        "revolving accounts. A single maxed-out card can hurt your score even when your overall ratio looks fine, which is why "
+        "this calculator shows a per-card breakdown and a payment plan that brings every card under your target.",
+    ),
+    (
+        "When should I pay to lower the ratio that gets reported?",
+        "Card issuers generally report your balance to the credit bureaus around the statement closing date, not your due date. "
+        "Paying part of the balance before the statement closes can lower the balance that is reported without paying interest. "
+        "Check your issuer's statement date and confirm the balance reported on your free credit reports.",
+    ),
+    (
+        "Does closing a credit card improve my utilization?",
+        "Usually it does the opposite. Closing a card removes its credit limit from your total available credit, so the same "
+        "balance becomes a higher percentage of a smaller limit. Closed revolving accounts that still have a balance also "
+        "stay in the utilization calculation until the balance is reported as $0. Keep old cards open if there is no annual "
+        "fee and you can manage your spending.",
+    ),
+    (
+        "Does this calculator predict my credit score?",
+        "No. It only estimates credit utilization from the numbers you type. Credit scores also weigh payment history, account "
+        "age, credit mix and new applications, and scoring models differ (FICO, VantageScore and older models). "
+        "For your actual reports and scores, use the free weekly reports at AnnualCreditReport.com and your card issuer's "
+        "score dashboard.",
+    ),
+]
+
 # ---------------------------------------------------------------------------
 # Shared JSON-LD helpers
 # ---------------------------------------------------------------------------
@@ -334,6 +377,14 @@ def _hub_main(in_article_ad_html: str) -> str:
         'Monthly, daily or annual compounding.</span>'
         '<span class="calc-tile-more">Open the calculator <span aria-hidden="true">→</span></span>'
         '</a>'
+        '<a class="calc-tile" href="/calculators/credit-utilization/">'
+        '<span class="calc-tile-icon" aria-hidden="true">%</span>'
+        '<span class="calc-tile-kicker">CALCULATOR 02 · CREDIT</span>'
+        '<strong class="calc-tile-title">Credit Utilization Calculator</strong>'
+        '<span class="calc-tile-desc">Enter up to three card balances and limits to see your overall and per-card '
+        'credit utilization, the payment needed to reach a 10% or 30% target and which card to pay first.</span>'
+        '<span class="calc-tile-more">Open the calculator <span aria-hidden="true">→</span></span>'
+        '</a>'
         '</div>'
     )
     main = (
@@ -359,8 +410,13 @@ def _hub_main(in_article_ad_html: str) -> str:
         '    <p>The results are estimates for learning and planning. Rates change, and taxes and fees are not included. '
         'Before you open or switch an account, check the bank\'s current rate sheet and the official sources linked on '
         'each calculator page.</p>\n'
+        '    <p>The <a href="/calculators/credit-utilization/">Credit Utilization Calculator</a> uses the standard '
+        'balance ÷ limit × 100 formula that FICO and VantageScore use, shows overall and per-card ratios, and estimates '
+        'how much to pay to reach a target such as 30% or 10%. It does not predict a credit score.</p>\n'
         '    <h2>Related reading</h2>\n'
         '    <ul>\n'
+        '      <li><a href="/posts/how-credit-utilization-affects-your-score/">How Credit Utilization Affects Your Credit Score and Why 30 Percent Is a Guideline</a></li>\n'
+        '      <li><a href="/posts/how-to-improve-credit-score-before-applying-for-loan/">How to Improve Your Credit Score Before Applying for a Loan</a></li>\n'
         '      <li><a href="/posts/best-high-yield-savings-accounts-2027/">Best High-Yield Savings Accounts and Everyday Money Moves for 2027</a></li>\n'
         '      <li><a href="/posts/2027-tax-bracket-changes/">2027 Tax Bracket Changes and How Much You Will Actually Pay</a></li>\n'
         '      <li><a href="/posts/cut-monthly-subscriptions-save-100/">How to Cut Monthly Subscriptions and Save $100+ a Month</a></li>\n'
@@ -605,6 +661,153 @@ def _compound_main(site: dict, in_article_ad_html: str) -> str:
 # Assembly: called from build.py
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Calculator: /calculators/credit-utilization/
+# ---------------------------------------------------------------------------
+
+def _credit_util_main(site: dict, in_article_ad_html: str) -> str:
+    return f'''<section class="page-head wrap">
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">›</span><a href="/calculators/">Calculators</a><span aria-hidden="true">›</span><span>Credit Utilization Calculator</span></nav>
+  <p class="eyebrow">FREE CALCULATOR · CREDIT</p>
+  <h1>Credit Utilization Calculator: Pay Down to Your Target Ratio</h1>
+  <p class="lede">Enter each card's balance and credit limit to see your <strong>overall and per-card credit utilization</strong>, the <strong>payment needed to reach a target ratio</strong> like 10% or 30%, and which card to pay first. Everything runs in your browser — nothing you type is sent to a server.</p>
+  <p class="count">Free · no sign-up · based on the standard balance ÷ limit × 100 formula used by FICO and VantageScore</p>
+</section>
+
+<section class="section wrap calc-layout" aria-label="Credit utilization calculator">
+  <div class="calc-card">
+    <h2>Your cards</h2>
+    <p class="calc-card-sub">Use the balances and limits from your latest statements. Leave a card empty if you have fewer than three.</p>
+    <form class="calc-form" id="cu-form" novalidate>
+      <div class="form-row">
+        <div class="field">
+          <label class="calc-label" for="cu-bal-1">Card 1 balance ($)</label>
+          <div class="input-wrap"><input id="cu-bal-1" name="bal1" type="text" inputmode="decimal" autocomplete="off" value="5,000"></div>
+        </div>
+        <div class="field">
+          <label class="calc-label" for="cu-lim-1">Card 1 credit limit ($)</label>
+          <div class="input-wrap"><input id="cu-lim-1" name="lim1" type="text" inputmode="decimal" autocomplete="off" value="10,000"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label class="calc-label" for="cu-bal-2">Card 2 balance ($)</label>
+          <div class="input-wrap"><input id="cu-bal-2" name="bal2" type="text" inputmode="decimal" autocomplete="off" value="3,000"></div>
+        </div>
+        <div class="field">
+          <label class="calc-label" for="cu-lim-2">Card 2 credit limit ($)</label>
+          <div class="input-wrap"><input id="cu-lim-2" name="lim2" type="text" inputmode="decimal" autocomplete="off" value="6,000"></div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label class="calc-label" for="cu-bal-3">Card 3 balance ($) <span class="opt">optional</span></label>
+          <div class="input-wrap"><input id="cu-bal-3" name="bal3" type="text" inputmode="decimal" autocomplete="off" value="1,000"></div>
+        </div>
+        <div class="field">
+          <label class="calc-label" for="cu-lim-3">Card 3 credit limit ($) <span class="opt">optional</span></label>
+          <div class="input-wrap"><input id="cu-lim-3" name="lim3" type="text" inputmode="decimal" autocomplete="off" value="4,000"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="calc-label" for="cu-target">Target utilization (%)</label>
+        <div class="input-wrap">
+          <input id="cu-target" name="target" type="text" inputmode="decimal" autocomplete="off" value="30" aria-describedby="cu-target-help">
+          <span class="unit">%</span>
+        </div>
+        <div class="chips" id="cu-target-chips" aria-label="Quick target choices">
+          <button type="button" class="chip" data-target="10">10% (excellent)</button>
+          <button type="button" class="chip" data-target="20">20%</button>
+          <button type="button" class="chip" data-target="30">30% (common guideline)</button>
+        </div>
+        <p class="field-help" id="cu-target-help">30% is the common guideline; 10% or less is a stronger target. Pick any number from 1 to 100.</p>
+      </div>
+
+      <div class="calc-actions">
+        <button class="btn" type="submit">Calculate</button>
+        <button class="btn btn-line" type="button" id="cu-reset">Reset</button>
+      </div>
+      <p class="calc-error" id="cu-error" role="alert" hidden></p>
+    </form>
+  </div>
+
+  <div class="calc-card result-card" aria-live="polite" aria-atomic="false">
+    <p class="calc-kicker">Your overall credit utilization</p>
+    <p class="calc-big" id="cu-big">45.0%</p>
+    <p class="calc-sub" id="cu-sub">$9,000 in balances ÷ $20,000 in credit limits · High (30–49.9%) · above your 30% target</p>
+    <div class="calc-facts calc-facts-2" id="cu-facts">
+      <div><span>Balance allowed at target</span><strong id="cu-target-bal">$6,000</strong><small id="cu-target-sub">Total balance allowed at 30% utilization</small></div>
+      <div><span>Payment to reach target overall</span><strong id="cu-pay">$3,000</strong><small id="cu-pay-sub">Pay this much to bring overall utilization to 30%</small></div>
+      <div><span>Payment to bring every card under target</span><strong id="cu-pay-all">$3,200</strong><small id="cu-pay-all-sub">Pay this much to bring every card under 30%</small></div>
+      <div><span>Highest single card</span><strong id="cu-highest">50.0%</strong><small id="cu-highest-sub">Card 1 · $5,000 of $10,000</small></div>
+    </div>
+    <p class="calc-note" id="cu-note">To reach 30% without paying down balances, you would need about $10,000 more total credit limit. Or pay down $3,000 — paying $3,200 also brings every individual card to 30% or less.</p>
+    <div class="table-wrap calc-table-wrap">
+      <table class="calc-table">
+        <caption class="sr-only">Per-card credit utilization breakdown</caption>
+        <thead>
+          <tr><th scope="col">Card</th><th scope="col" class="num">Balance</th><th scope="col" class="num">Limit</th><th scope="col" class="num">Utilization</th><th scope="col">Level</th><th scope="col" class="num">Pay to hit target</th></tr>
+        </thead>
+        <tbody id="cu-rows">
+          <tr><th scope="row">Card 1</th><td class="num">$5,000</td><td class="num">$10,000</td><td class="num">50.0%</td><td>Very high (50%+)</td><td class="num">$2,000</td></tr>
+          <tr><th scope="row">Card 2</th><td class="num">$3,000</td><td class="num">$6,000</td><td class="num">50.0%</td><td>Very high (50%+)</td><td class="num">$1,200</td></tr>
+          <tr><th scope="row">Card 3</th><td class="num">$1,000</td><td class="num">$4,000</td><td class="num">25.0%</td><td>Moderate (10–29.9%)</td><td class="num">$0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="calc-disclaimer">※ Estimate for educational purposes only. This is not a credit score prediction or financial advice. Scoring models use balances and limits from your credit reports, which may differ from your statements. Credit utilization is one factor among many.</p>
+    <noscript><p class="calc-disclaimer">JavaScript is off, so the numbers above are the example ($5,000/$10,000, $3,000/$6,000, $1,000/$4,000 at a 30% target). Turn on JavaScript to calculate your own ratio.</p></noscript>
+  </div>
+</section>
+
+{in_article_ad_html}
+
+<section class="section wrap">
+  <div class="calc-guide">
+    <h2>How credit utilization works</h2>
+    <p>Your credit utilization rate (also called your utilization ratio) is the share of your available revolving credit that you are using. Add up your revolving balances, add up your limits, and divide: <strong>utilization = total balance ÷ total credit limit × 100</strong>. On a $20,000 total limit, a $9,000 balance is 45% utilization; paying $3,000 drops it to 30%.</p>
+    <p>FICO scores call this category <strong>Amounts Owed</strong>, and myFICO says it can affect about 30% of a typical person's FICO Score. FICO looks at your <strong>overall utilization</strong> and also the <strong>highest utilization on any single revolving account</strong> — which is why one nearly maxed-out card can drag down a score even when the total looks fine. And myFICO notes that a low utilization rate (not necessarily 0%) may be better than none, so people with 850 scores average around 4.1% overall utilization.</p>
+
+    <h2>What is included in the calculation</h2>
+    <ul>
+      <li><strong>Credit cards</strong> — the most common revolving accounts, including cards where you are an authorized user.</li>
+      <li><strong>Personal lines of credit and HELOCs</strong> — other revolving accounts reported to the bureaus.</li>
+      <li><strong>Closed revolving accounts with a balance</strong> — they stay in the calculation until the balance is reported as $0.</li>
+      <li><strong>Not included</strong> — charge cards that are reported as open accounts, installment loans such as auto loans and student loans, and mortgage balances.</li>
+    </ul>
+
+    <h2>How to lower your utilization before your next statement</h2>
+    <ol>
+      <li><strong>Pay down the highest-utilization card first.</strong> A single card at 50% can weigh more than several cards at 20%, and the table above shows how much each card needs to reach your target.</li>
+      <li><strong>Pay before the statement closing date.</strong> Issuers generally report your balance on the statement closing date, not the due date. A payment posted before that date can lower the reported balance without extra interest.</li>
+      <li><strong>Ask for a credit limit increase.</strong> A higher limit lowers the ratio without a payment — but only if you do not spend the new room.</li>
+      <li><strong>Do not close old cards.</strong> Closing a paid-off card removes its limit from your total and raises your utilization ratio.</li>
+      <li><strong>Keep paying on time.</strong> Payment history is the single biggest scoring factor, and a late payment can hurt more than utilization.</li>
+    </ol>
+
+    <h2>What this calculator does not do</h2>
+    <p>It does not predict your credit score or tell you whether you will be approved for credit. Scoring models differ (FICO, VantageScore, older versions, and trended models like FICO 10T), and creditors report balances at different times. Use it as a planning tool, then check your free weekly reports at AnnualCreditReport.com and the score shown by your card issuer.</p>
+
+    <h2>Frequently asked questions</h2>
+    {_faq_html(CREDIT_FAQ)}
+
+    <div class="sources">
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://www.myfico.com/credit-education/blog/accounts-credit-utilization-ratio" target="_blank" rel="noopener noreferrer">myFICO — Credit Utilization Ratio: How It Affects Scores</a></li>
+        <li><a href="https://www.consumerfinance.gov/consumer-tools/credit-reports-and-scores/understand-your-credit-score/" target="_blank" rel="noopener noreferrer">Consumer Financial Protection Bureau (CFPB) — Understand your credit score</a></li>
+        <li><a href="https://www.experian.com/blogs/ask-experian/credit-education/score-basics/credit-utilization-rate/" target="_blank" rel="noopener noreferrer">Experian — What Is a Credit Utilization Rate?</a></li>
+        <li><a href="https://www.consumerfinance.gov/archive/blog/credit-score-myths-might-be-holding-you-back-improving-your-credit/" target="_blank" rel="noopener noreferrer">CFPB — Credit score myths that might be holding you back</a></li>
+      </ul>
+    </div>
+    <p class="calc-count">Last updated 2027-01-01 · General information only, not financial advice. Confirm your reported balances and limits on your free credit reports.</p>
+  </div>
+</section>
+
+<script src="/assets/calculators/credit-utilization.js" defer></script>'''
+
+
 def calculator_pages(site: dict, base: str, head_block, page_shell, in_article_ad, esc):
     """Return (list[(relpath, html)], list[(loc, lastmod, changefreq, priority)])."""
     client = site["adsense_client"]
@@ -619,7 +822,7 @@ def calculator_pages(site: dict, base: str, head_block, page_shell, in_article_a
             "@type": "CollectionPage",
             "name": f'Free Calculators — {site["name"]}',
             "url": hub_url,
-            "description": "Free browser-based calculators from World Daily Brief, starting with a high-yield savings and compound interest calculator.",
+            "description": "Free browser-based calculators from World Daily Brief: a high-yield savings and compound interest calculator and a credit utilization calculator.",
             "inLanguage": "en-US",
             "isPartOf": {"@type": "WebSite", "name": site["name"], "url": base + "/"},
         },
@@ -628,14 +831,16 @@ def calculator_pages(site: dict, base: str, head_block, page_shell, in_article_a
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "High-Yield Savings & Compound Interest Calculator",
                  "url": f"{base}/calculators/compound-interest/"},
+                {"@type": "ListItem", "position": 2, "name": "Credit Utilization Calculator",
+                 "url": f"{base}/calculators/credit-utilization/"},
             ],
         },
         _breadcrumb_ld(base, [("Home", "/"), ("Calculators", "/calculators/")]),
     ]
     hub_head = head_block(
         site,
-        title=f'Free Calculators — Savings & Compound Interest | {site["name"]}',
-        description="Free browser-based calculators from World Daily Brief: a high-yield savings and compound interest calculator with monthly contributions, a year-by-year table and a growth chart.",
+        title=f'Free Calculators — Savings & Credit Utilization | {site["name"]}',
+        description="Free browser-based calculators from World Daily Brief: a high-yield savings and compound interest calculator, and a credit utilization calculator that shows overall and per-card ratios plus the payment needed to reach a 30% or 10% target.",
         canonical=hub_url,
         og_type="website",
         og_image="/assets/images/og-default.jpg",
@@ -681,6 +886,42 @@ def calculator_pages(site: dict, base: str, head_block, page_shell, in_article_a
                       page_shell(site, head_html=ci_head, active="calculators", main_html=_compound_main(site, ad_html))))
     sitemap.append((ci_url, CALC_LASTMOD, "weekly", "0.9"))
 
+    # ---- Credit Utilization Calculator /calculators/credit-utilization/ ----
+    cu_url = f"{base}/calculators/credit-utilization/"
+    cu_ld = [
+        {
+            "@type": "WebApplication",
+            "name": "Credit Utilization Calculator (2027)",
+            "url": cu_url,
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Any (web browser)",
+            "browserRequirements": "JavaScript",
+            "inLanguage": "en-US",
+            "isAccessibleForFree": True,
+            "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+            "description": "Enter up to three credit card balances and limits to calculate overall and per-card credit utilization, the payment needed to reach a target ratio such as 30% or 10%, and how much extra credit limit would be needed.",
+            "publisher": {"@type": "Organization", "name": site["name"], "url": base + "/"},
+        },
+        _breadcrumb_ld(base, [
+            ("Home", "/"),
+            ("Calculators", "/calculators/"),
+            ("Credit Utilization Calculator", "/calculators/credit-utilization/"),
+        ]),
+        _faq_jsonld(CREDIT_FAQ),
+    ]
+    cu_head = head_block(
+        site,
+        title=f'Credit Utilization Calculator (2027 Target Ratio & Paydown) | {site["name"]}',
+        description="Free credit utilization calculator: enter card balances and limits to see overall and per-card utilization, the payment needed to reach a 30% or 10% target, and how much extra credit limit would help.",
+        canonical=cu_url,
+        og_type="website",
+        og_image="/assets/images/og-default.jpg",
+        jsonld=cu_ld,
+    )
+    pages_out.append(("calculators/credit-utilization/index.html",
+                      page_shell(site, head_html=cu_head, active="calculators", main_html=_credit_util_main(site, ad_html))))
+    sitemap.append((cu_url, CALC_LASTMOD, "weekly", "0.9"))
+
     return pages_out, sitemap
 
 
@@ -690,13 +931,20 @@ def home_calc_section() -> str:
         '\n<section class="section wrap" aria-labelledby="calc-title">\n'
         '  <div class="section-head"><h2 id="calc-title">Free calculators</h2>'
         '<div class="section-links"><a class="section-more" href="/calculators/">All calculators <span aria-hidden="true">→</span></a></div></div>\n'
-        '  <div class="calc-grid calc-grid-single">'
+        '  <div class="calc-grid">'
         '<a class="calc-tile" href="/calculators/compound-interest/">'
         '<span class="calc-tile-icon" aria-hidden="true">$</span>'
         '<span class="calc-tile-kicker">HIGH-YIELD SAVINGS · 2027</span>'
         '<strong class="calc-tile-title">High-Yield Savings &amp; Compound Interest Calculator</strong>'
         '<span class="calc-tile-desc">See what a deposit and a monthly contribution could grow to at today\'s APY — '
         'ending balance, total interest earned, a year-by-year table and a growth chart.</span>'
+        '<span class="calc-tile-more">Open the calculator <span aria-hidden="true">→</span></span>'
+        '</a>'
+        '<a class="calc-tile" href="/calculators/credit-utilization/">'
+        '<span class="calc-tile-icon" aria-hidden="true">%</span>'
+        '<span class="calc-tile-kicker">CREDIT CARDS · 30% / 10% TARGET</span>'
+        '<strong class="calc-tile-title">Credit Utilization Calculator</strong>'
+        '<span class="calc-tile-desc">Enter card balances and limits to see overall and per-card utilization, the payment needed to hit a target ratio and which card to pay first.</span>'
         '<span class="calc-tile-more">Open the calculator <span aria-hidden="true">→</span></span>'
         '</a>'
         '</div>\n'

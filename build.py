@@ -398,6 +398,7 @@ def pick_related(post: dict, posts_sorted: list[dict], limit: int = 3) -> list[d
 FOOTER_LINKS = [
     ("/calculators/", "Free Calculators"),
     ("/calculators/compound-interest/", "Compound Interest Calculator"),
+    ("/calculators/credit-utilization/", "Credit Utilization Calculator"),
     ("/about/", "About"),
     ("/privacy/", "Privacy Policy"),
     ("/contact/", "Contact"),
